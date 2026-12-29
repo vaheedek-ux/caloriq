@@ -621,3 +621,7 @@ header{margin:0}
 @media(max-width:1200px){.mp-meal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.mp-hero{grid-template-columns:1fr;gap:13px}.mp-summary{padding:14px;gap:0}.mp-stat{min-width:85px;padding:0 12px}.mp-day-row{gap:5px}.mp-day-row button{padding:9px 3px;min-height:60px}.mp-meal-art{height:110px}.mp-detail-layout{grid-template-columns:1fr}.mp-recipe-art{min-height:170px;font-size:75px}.mp-balance-plate{display:none}}
 @media(max-width:480px){.mp-meal-grid{grid-template-columns:1fr 1fr;gap:8px}.mp-meal-card{padding:7px}.mp-meal-art{height:92px;font-size:37px}.mp-meal-copy>b{font-size:10px}.mp-meal-copy>span{font-size:7px}.mp-summary>div:first-child>small{max-width:150px;line-height:1.4}.mp-stat{min-width:68px;padding:0 8px}.mp-stat b{font-size:18px}.mp-stat small{font-size:8px}.mp-nutrition span{min-width:0;flex:1}}
+\n
+.quantity-control{display:flex;gap:6px;align-items:center}
+.quantity-control input{min-width:0;flex:1}
+.quantity-control select{width:auto;min-width:88px;max-width:105px}
