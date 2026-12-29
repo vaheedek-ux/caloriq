@@ -8,7 +8,15 @@ const foods = [
   ['Appam','അപ്പം',120,2,24,1],['Puttu','പുട്ട്',150,3,30,1],['Kadala curry','കടല കറി',160,8,22,4],
   ['Banana','പഴം',89,1.1,23,0.3],['Egg','മുട്ട',155,13,1.1,11],['Chicken breast','ചിക്കൻ',165,31,0,3.6],
   ['Chapati','ചപ്പാത്തി',120,3.5,18,3],['Sambar','സാമ്പാർ',60,3,8,1.5],['Milk','പാൽ',61,3.2,4.8,3.3],
-  ['Oats','ഓട്സ്',389,17,66,7],['Tea with milk','പാൽ ചായ',45,1,6,1.5]
+  ['Oats','ഓട്സ്',389,17,66,7],['Tea with milk','പാൽ ചായ',45,1,6,1.5],
+  ['Poori','പൂരി',300,6,42,12,'poori puri'],['Ghee rice','നെയ്ച്ചോറ്',210,4,32,7,'ghee rice neychoru'],
+  ['Chicken curry','ചിക്കൻ കറി',160,14,4,9,'chicken curry'],
+  ['Fish curry','മീൻ കറി',110,12,3,5,'fish curry meen curry'],
+  ['Beans curry','ബീൻസ് കറി',95,3,10,5,'beans curry beans thoran'],
+  ['Payar upperi','പയർ ഉപ്പേരി',125,5,14,6,'payar upperi payar mezhukkupuratti'],
+  ['Chutney','ചട്ണി',150,3,10,11,'chutney chatni coconut chutney'],
+  ['Idli','ഇഡലി',58,2,12,0.4,'iddali idly'],
+  ['Puttu','പുട്ട്',150,3,30,1,'putt puttu']
 ];
 const STORAGE_KEY = 'caloriq_food_entries_v1';
 const todayKey = () => {
@@ -38,7 +46,7 @@ export default function App() {
   const entries = allEntries.filter(entry => entry.eaten_at === todayKey());
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return q ? foods.filter(f => f[0].toLowerCase().includes(q) || f[1].includes(q)).slice(0,6) : [];
+    return q ? foods.filter(f => f[0].toLowerCase().includes(q) || f[1].includes(q) || (f[6] || '').toLowerCase().includes(q)).slice(0,6) : [];
   }, [query]);
 
   const totals = entries.reduce((a,e) => ({
