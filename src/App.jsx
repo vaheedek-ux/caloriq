@@ -1,116 +1,25 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Activity, Apple, Camera, Flame, Plus, Search, Target, Trash2, Utensils, X } from 'lucide-react';
-
-const foods = [
-  ['Matta rice','ചോറ്',130,2.7,28,0.3],['White rice','വെള്ള ചോറ്',130,2.4,28,0.3],
-  ['Porotta','പൊറോട്ട',310,7,48,10],['Dosa','ദോശ',168,4,29,3.7],['Idli','ഇഡലി',58,2,12,0.4],
-  ['Chicken biryani','ചിക്കൻ ബിരിയാണി',180,8,22,6],['Beef biryani','ബീഫ് ബിരിയാണി',200,9,23,8],
-  ['Appam','അപ്പം',120,2,24,1],['Puttu','പുട്ട്',150,3,30,1],['Kadala curry','കടല കറി',160,8,22,4,'kadalacarry kadala curry kadala'],
-  ['Banana','പഴം',89,1.1,23,0.3],['Egg','മുട്ട',155,13,1.1,11],['Chicken breast','ചിക്കൻ',165,31,0,3.6],
-  ['Chapati','ചപ്പാത്തി',120,3.5,18,3],['Sambar','സാമ്പാർ',60,3,8,1.5],['Milk','പാൽ',61,3.2,4.8,3.3],
-  ['Oats','ഓട്സ്',389,17,66,7],['Tea with milk','പാൽ ചായ',45,1,6,1.5],
-  ['Poori','പൂരി',300,6,42,12,'poori puri'],['Ghee rice','നെയ്ച്ചോറ്',210,4,32,7,'ghee rice neychoru'],
-  ['Chicken curry','ചിക്കൻ കറി',160,14,4,9,'chicken curry'],
-  ['Fish curry','മീൻ കറി',110,12,3,5,'fish curry meen curry'],
-  ['Beans curry','ബീൻസ് കറി',95,3,10,5,'beans curry beans thoran'],
-  ['Payar upperi','പയർ ഉപ്പേരി',125,5,14,6,'payar upperi payar mezhukkupuratti'],
-  ['Chutney','ചട്ണി',150,3,10,11,'chutney chatni chattni coconut chutney'],
-  ['Idli','ഇഡലി',58,2,12,0.4,'iddali idly'],
-  ['Puttu','പുട്ട്',150,3,30,1,'putt puttu']
-];
-const STORAGE_KEY = 'caloriq_food_entries_v1';
-const todayKey = () => {
-  const d = new Date();
-  return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
-};
-const fmt = n => Math.round(Number(n)||0).toLocaleString();
-
-export default function App() {
-  const [allEntries, setAllEntries] = useState([]);
-  const [query, setQuery] = useState('');
-  const [grams, setGrams] = useState(100);
-  const [meal, setMeal] = useState('breakfast');
-  const [tab, setTab] = useState('today');
-  const [photo, setPhoto] = useState(null);
-  const [notice, setNotice] = useState('');
-
-  useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-      setAllEntries(Array.isArray(saved) ? saved : []);
-    } catch {
-      setAllEntries([]);
-    }
-  }, []);
-
-  const entries = allEntries.filter(entry => entry.eaten_at === todayKey());
-  const matches = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return q ? foods.filter(f => f[0].toLowerCase().includes(q) || f[1].includes(q) || (f[6] || '').toLowerCase().includes(q)).slice(0,6) : [];
-  }, [query]);
-
-  const totals = entries.reduce((a,e) => ({
-    cal:a.cal+Number(e.calories), p:a.p+Number(e.protein),
-    c:a.c+Number(e.carbs), f:a.f+Number(e.fat)
-  }), {cal:0,p:0,c:0,f:0});
-
-  function saveEntries(next) {
-    setAllEntries(next);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-  }
-
-  function addFood(food) {
-    const amount = Math.max(1, Math.min(3000, Number(grams) || 100));
-    const factor = amount / 100;
-    const row = {
-      id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
-      eaten_at: todayKey(), food_name:food[0], quantity_grams:amount,
-      calories:+(food[2]*factor).toFixed(1), protein:+(food[3]*factor).toFixed(1),
-      carbs:+(food[4]*factor).toFixed(1), fat:+(food[5]*factor).toFixed(1),
-      meal_type:meal, created_at:new Date().toISOString()
-    };
-    saveEntries([row, ...allEntries]);
-    setNotice(food[0] + ' added to your food diary');
-    setQuery('');
-    setPhoto(null);
-  }
-
-  function remove(id) {
-    saveEntries(allEntries.filter(entry => entry.id !== id));
-    setNotice('Food entry removed');
-  }
-
-  return <div className="app">
-    <aside className="sidebar">
-      <div className="brand"><span className="brand-icon"><Activity/></span> CALORIQ<span className="reg">®</span></div>
-      <div className="side-label">WORKSPACE</div>
-      <button className={'nav '+(tab==='today'?'active':'')} onClick={()=>setTab('today')}><Target/> Overview</button>
-      <button className={'nav '+(tab==='log'?'active':'')} onClick={()=>setTab('log')}><Utensils/> Food diary</button>
-      <div className="side-bottom"><div className="user-chip"><div className="avatar">C</div><div><b>Personal tracker</b><small>Saved on this device</small></div></div></div>
-    </aside>
-    <main className="main">
-      <header><div><span className="eyebrow">{new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}</span><h1>{tab==='today'?'Good day.':'Your food diary.'}</h1><p className="muted">{tab==='today'?'Small choices. Better energy.':'Everything you have eaten today.'}</p></div><div className="date-pill"><span className="live-dot"/> TODAY</div></header>
-      {notice && <div className="notice" onClick={()=>setNotice('')}>{notice}<X size={15}/></div>}
-      {tab==='today' && <>
-        <section className="hero-card"><div><span className="eyebrow">DAILY CALORIE INTAKE</span><div className="cal-number">{fmt(totals.cal)} <small>kcal</small></div><p>Calories logged today</p><div className="progress"><i style={{width:Math.min(100,totals.cal/2000*100)+'%'}}/></div><small className="muted">{fmt(Math.max(0,2000-totals.cal))} kcal to a sample 2,000 kcal reference</small></div><div className="hero-ring"><Flame size={28}/><b>{Math.round(totals.cal/2000*100)}%</b><small>of reference</small></div><div className="hero-glow"/></section>
-        <section className="macro-grid">
-          <div className="macro"><span>PROTEIN</span><b>{fmt(totals.p)}<small> g</small></b><div className="mini-bar"><i style={{width:Math.min(100,totals.p/100*100)+'%'}}/></div></div>
-          <div className="macro"><span>CARBS</span><b>{fmt(totals.c)}<small> g</small></b><div className="mini-bar purple"><i style={{width:Math.min(100,totals.c/250*100)+'%'}}/></div></div>
-          <div className="macro"><span>FATS</span><b>{fmt(totals.f)}<small> g</small></b><div className="mini-bar pink"><i style={{width:Math.min(100,totals.f/70*100)+'%'}}/></div></div>
-        </section>
-        <section className="section-head"><div><span className="eyebrow">NUTRITION TRACKER</span><h2>Add what you ate</h2></div><span className="muted">Search or use a photo</span></section>
-        <section className="add-card">
-          <div className="search-wrap"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search foods — try dosa, rice, biryani…"/></div>
-          {matches.length>0 && <div className="results">{matches.map(f=><button key={f[0]} onClick={()=>addFood(f)}><span><b>{f[0]}</b><small>{f[1]} · per 100g</small></span><strong>{f[2]} kcal</strong><Plus size={17}/></button>)}</div>}
-          <div className="add-controls"><label>QUANTITY (g)<input type="number" min="1" max="3000" value={grams} onChange={e=>setGrams(e.target.value)}/></label><label>MEAL<select value={meal} onChange={e=>setMeal(e.target.value)}><option value="breakfast">Breakfast</option><option value="lunch">Lunch</option><option value="dinner">Dinner</option><option value="snack">Snack</option></select></label></div>
-          <label className="photo-button"><Camera size={18}/> Upload food photo<input type="file" accept="image/*" onChange={e=>setPhoto(e.target.files?.[0]||null)}/></label>
-          {photo && <div className="photo-preview"><img src={URL.createObjectURL(photo)} alt="Selected food"/><span>{photo.name}</span><span className="muted">Photo selected — search for the food above to add its calories.</span></div>}
-          <p className="disclaimer">Nutrition values are estimates per 100g. Actual values vary by recipe and preparation.</p>
-        </section>
-      </>}
-      <section className="section-head diary-head"><div><span className="eyebrow">TODAY'S INTAKE</span><h2>{tab==='log'?'Food diary':'Recent entries'}</h2></div><span className="count">{entries.length} ITEMS</span></section>
-      <section className="diary">{entries.length===0?<div className="empty"><Apple/><b>Your food story starts here.</b><span>Add your first meal above.</span></div>:entries.map(e=><div className="entry" key={e.id}><div className="food-icon"><Utensils/></div><div className="entry-name"><b>{e.food_name}</b><small>{e.meal_type} · {e.quantity_grams}g</small></div><strong>{fmt(e.calories)} <small>kcal</small></strong><button className="delete" onClick={()=>remove(e.id)} aria-label="Delete entry"><Trash2 size={17}/></button></div>)}</section>
-      <footer>CALORIQ® <span>MADE FOR MINDFUL EATING · DATA SAVED LOCALLY ON THIS DEVICE</span></footer>
-    </main>
-  </div>;
-}
+import React,{useEffect,useMemo,useState} from 'react';
+import {Activity,Apple,Camera,Flame,Plus,Search,Target,Trash2,Utensils,X,Droplets,Scale,CalendarDays,BarChart3} from 'lucide-react';
+const baseFoods=[['Matta rice','ചോറ്',130,2.7,28,.3],['White rice','വെള്ള ചോറ്',130,2.4,28,.3],['Porotta','പൊറോട്ട',310,7,48,10],['Dosa','ദോശ',168,4,29,3.7],['Idli','ഇഡലി',58,2,12,.4],['Chicken biryani','ചിക്കൻ ബിരിയാണി',180,8,22,6],['Beef biryani','ബീഫ് ബിരിയാണി',200,9,23,8],['Appam','അപ്പം',120,2,24,1],['Puttu','പുട്ട്',150,3,30,1],['Kadala curry','കടല കറി',160,8,22,4],['Banana','പഴം',89,1.1,23,.3],['Egg','മുട്ട',155,13,1.1,11],['Chicken breast','ചിക്കൻ',165,31,0,3.6],['Chapati','ചപ്പാത്തി',120,3.5,18,3],['Sambar','സാമ്പാർ',60,3,8,1.5],['Milk','പാൽ',61,3.2,4.8,3.3],['Oats','ഓട്സ്',389,17,66,7],['Tea with milk','പാൽ ചായ',45,1,6,1.5],['Poori','പൂരി',300,6,42,12],['Ghee rice','നെയ്ച്ചോറ്',210,4,32,7],['Chicken curry','ചിക്കൻ കറി',160,14,4,9],['Fish curry','മീൻ കറി',110,12,3,5],['Beans curry','ബീൻസ് കറി',95,3,10,5],['Payar upperi','പയർ ഉപ്പേരി',125,5,14,6],['Chutney','ചട്ണി',150,3,10,11],['Avial','അവിയൽ',90,3,10,4],['Uppumavu','ഉപ്പുമാവ്',140,3,22,4],['Pazhamp pori','പഴംപൊരി',280,3,40,12],['Beef roast','ബീഫ് റോസ്റ്റ്',240,20,5,16],['Sardine fry','മത്തി ഫ്രൈ',220,22,2,14],['Curd','തൈര്',98,3.5,4.7,5]];
+const KEY='caloriq_food_entries_v1',WATER='caloriq_water_v1',WEIGHT='caloriq_weight_v1',CUSTOM='caloriq_custom_foods_v1';
+const day=(d=new Date())=>{d=new Date(d);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')},fmt=n=>Math.round(+n||0).toLocaleString(),read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}},sum=rows=>rows.reduce((a,e)=>({cal:a.cal+(+e.calories||0),p:a.p+(+e.protein||0),c:a.c+(+e.carbs||0),f:a.f+(+e.fat||0)}),{cal:0,p:0,c:0,f:0});
+export default function App(){
+const [all,S]=useState([]),[custom,SC]=useState([]),[water,SW]=useState({}),[weights,SWe]=useState([]),[query,Q]=useState(''),[grams,G]=useState(100),[meal,M]=useState('breakfast'),[tab,T]=useState('today'),[photo,P]=useState(null),[notice,N]=useState(''),[historyDate,HD]=useState(day()),[form,F]=useState({name:'',cal:'',p:'',c:'',f:''}),[weightInput,WI]=useState('');
+useEffect(()=>{S(read(KEY,[]));SC(read(CUSTOM,[]));SW(read(WATER,{}));SWe(read(WEIGHT,[]))},[]);
+const today=day(),entries=all.filter(e=>e.eaten_at===today),totals=sum(entries),foods=[...baseFoods,...custom],matches=useMemo(()=>{let q=query.trim().toLowerCase();return q?foods.filter(f=>f[0].toLowerCase().includes(q)||f[1]?.includes(q)).slice(0,7):[]},[query,custom]);
+const save=(k,v,fn)=>{fn(v);localStorage.setItem(k,JSON.stringify(v))},add=f=>{let g=Math.max(1,Math.min(3000,+grams||100)),m=g/100,row={id:crypto.randomUUID?.()||String(Date.now()),eaten_at:today,food_name:f[0],quantity_grams:g,calories:+(f[2]*m).toFixed(1),protein:+(f[3]*m).toFixed(1),carbs:+(f[4]*m).toFixed(1),fat:+(f[5]*m).toFixed(1),meal_type:meal};save(KEY,[row,...all],S);Q('');P(null);N(f[0]+' added to diary')},remove=id=>save(KEY,all.filter(e=>e.id!==id),S),wc=water[today]||0,waterAdd=n=>save(WATER,{...water,[today]:Math.max(0,wc+n)},SW);
+const customAdd=()=>{if(!form.name.trim()||form.cal==='')return;save(CUSTOM,[...custom,[form.name.trim(),'Custom food',+form.cal,+form.p||0,+form.c||0,+form.f||0]],SC);F({name:'',cal:'',p:'',c:'',f:''});N('Custom food saved')};
+const weightAdd=()=>{if(!(+weightInput>0))return;save(WEIGHT,[...weights,{date:today,kg:+weightInput}].sort((a,b)=>a.date.localeCompare(b.date)),SWe);WI('');N('Weight saved')};
+const week=Array.from({length:7},(_,i)=>{let d=new Date();d.setDate(d.getDate()-6+i);let k=day(d);return {key:k,label:d.toLocaleDateString('en',{weekday:'short'}),cal:sum(all.filter(e=>e.eaten_at===k)).cal}}),avg=week.reduce((a,b)=>a+b.cal,0)/7,hist=all.filter(e=>e.eaten_at===historyDate),ht=sum(hist);
+const tabs=[['today','Overview',Target],['log','Food diary',Utensils],['history','Meal history',CalendarDays],['insights','Insights',BarChart3]];
+return <div className="app"><aside className="sidebar"><div className="brand"><span className="brand-icon"><Activity/></span> CALORIQ<span className="reg">®</span></div><div className="side-label">WORKSPACE</div>{tabs.map(([id,label,I])=><button key={id} className={'nav '+(tab===id?'active':'')} onClick={()=>T(id)}><I/> {label}</button>)}<div className="side-bottom"><div className="user-chip"><div className="avatar">C</div><div><b>Personal tracker</b><small>Saved on this device</small></div></div></div></aside>
+<main className="main"><header><div><span className="eyebrow">{new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}</span><h1>{tab==='today'?'Good day.':tab==='log'?'Your food diary.':tab==='history'?'Meal history.':'Your progress.'}</h1><p className="muted">Small choices. Better energy.</p></div><div className="date-pill"><span className="live-dot"/> TODAY</div></header>{notice&&<div className="notice" onClick={()=>N('')}>{notice}<X size={15}/></div>}
+{tab==='today'&&<><section className="hero-card"><div><span className="eyebrow">DAILY CALORIE INTAKE</span><div className="cal-number">{fmt(totals.cal)} <small>kcal</small></div><p>Calories logged today</p><div className="progress"><i style={{width:Math.min(100,totals.cal/2000*100)+'%'}}/></div><small className="muted">{fmt(Math.max(0,2000-totals.cal))} kcal to sample 2,000 kcal reference</small></div><div className="hero-ring"><Flame/><b>{Math.round(totals.cal/2000*100)}%</b><small>of reference</small></div><div className="hero-glow"/></section><section className="macro-grid">{[['PROTEIN',totals.p,100,''],['CARBS',totals.c,250,'purple'],['FATS',totals.f,70,'pink']].map(([n,v,max,cl])=><div className="macro" key={n}><span>{n}</span><b>{fmt(v)}<small> g</small></b><div className={'mini-bar '+cl}><i style={{width:Math.min(100,v/max*100)+'%'}}/></div></div>)}</section>
+<div className="two-grid"><section className="widget"><div className="widget-title"><div><Droplets/><b>Water tracker</b></div><span>{wc}/8 glasses</span></div><div className="water-drops">{Array.from({length:8},(_,i)=><Droplets key={i} className={i<wc?'filled':''}/>)}</div><div className="widget-actions"><button onClick={()=>waterAdd(-1)}>− Remove</button><button onClick={()=>waterAdd(1)}>+ Add glass</button></div><small className="muted">250 ml per glass · daily goal 2 litres</small></section><section className="widget"><div className="widget-title"><div><Scale/><b>Weight tracker</b></div><span>{weights.length?weights[weights.length-1].kg+' kg':'No entries'}</span></div><div className="weight-entry"><input type="number" placeholder="Weight in kg" value={weightInput} onChange={e=>WI(e.target.value)}/><button onClick={weightAdd}>Save</button></div><small className="muted">{weights.length?'Latest record · '+weights[weights.length-1].date:'Record a weight to start history.'}</small></section></div>
+<section className="section-head"><div><span className="eyebrow">NUTRITION TRACKER</span><h2>Add what you ate</h2></div><span className="muted">Search or use a photo</span></section><section className="add-card"><div className="search-wrap"><Search/><input value={query} onChange={e=>Q(e.target.value)} placeholder="Search dosa, rice, biryani…"/></div>{matches.length>0&&<div className="results">{matches.map((f,i)=><button key={f[0]+i} onClick={()=>add(f)}><span><b>{f[0]}</b><small>{f[1]} · per 100g</small></span><strong>{f[2]} kcal</strong><Plus size={17}/></button>)}</div>}<div className="add-controls"><label>QUANTITY (g)<input type="number" min="1" max="3000" value={grams} onChange={e=>G(e.target.value)}/></label><label>MEAL<select value={meal} onChange={e=>M(e.target.value)}><option>breakfast</option><option>lunch</option><option>dinner</option><option>snack</option></select></label></div><label className="photo-button"><Camera/> Upload food photo<input type="file" accept="image/*" onChange={e=>P(e.target.files?.[0]||null)}/></label>{photo&&<div className="photo-preview"><img src={URL.createObjectURL(photo)} alt="Selected food"/><span>{photo.name}</span><span className="muted">Preview only — search for the food to log nutrition.</span></div>}<p className="disclaimer">Nutrition values are estimates per 100g. Actual values vary by recipe and preparation.</p></section>
+<section className="widget custom-widget"><div className="widget-title"><div><Plus/><b>Create your own food</b></div><span>Personal food list</span></div><div className="custom-fields"><input placeholder="Food name" value={form.name} onChange={e=>F({...form,name:e.target.value})}/>{[['cal','Calories'],['p','Protein g'],['c','Carbs g'],['f','Fat g']].map(([k,l])=><input key={k} type="number" placeholder={l+' /100g'} value={form[k]} onChange={e=>F({...form,[k]:e.target.value})}/>)}<button onClick={customAdd}>Save food</button></div></section></>}
+{tab==='log'&&<><section className="section-head"><div><span className="eyebrow">TODAY'S INTAKE</span><h2>Food diary</h2></div><span className="count">{entries.length} ITEMS · {fmt(totals.cal)} KCAL</span></section><Diary rows={entries} remove={remove}/></>}
+{tab==='history'&&<><section className="widget"><div className="widget-title"><div><CalendarDays/><b>Choose a day</b></div><span>{hist.length} entries</span></div><input className="date-input" type="date" value={historyDate} max={today} onChange={e=>HD(e.target.value)}/><div className="history-total"><b>{fmt(ht.cal)} kcal</b><span>Protein {fmt(ht.p)}g · Carbs {fmt(ht.c)}g · Fat {fmt(ht.f)}g</span></div></section><Diary rows={hist} remove={remove}/></>}
+{tab==='insights'&&<><section className="widget"><div className="widget-title"><div><BarChart3/><b>Last 7 days</b></div><span>Calories per day</span></div><div className="week-chart">{week.map(d=><div className="bar-col" key={d.key}><b>{fmt(d.cal)}</b><div className="bar-track"><i style={{height:Math.max(3,Math.min(100,d.cal/2500*100))+'%'}}/></div><small>{d.label}</small></div>)}</div><div className="history-total"><b>{fmt(avg)} kcal</b><span>Daily average · logged meals</span></div></section><section className="widget"><div className="widget-title"><div><Scale/><b>Weight history</b></div><span>{weights.length} records</span></div>{weights.length?weights.slice(-10).reverse().map((w,i)=><div className="weight-row" key={w.date+i}><span>{w.date}</span><b>{w.kg} kg</b></div>):<div className="empty"><Scale/><b>No weight records yet</b><span>Add your weight from Overview.</span></div>}</section></>}
+<footer>CALORIQ® <span>MINDFUL EATING · SAVED LOCALLY ON THIS DEVICE</span></footer></main></div>}
+function Diary({rows,remove}){return <section className="diary">{rows.length===0?<div className="empty"><Apple/><b>No meals logged for this day.</b><span>Choose another date or add a meal.</span></div>:rows.map(e=><div className="entry" key={e.id}><div className="food-icon"><Utensils/></div><div className="entry-name"><b>{e.food_name}</b><small>{e.meal_type} · {e.quantity_grams}g</small></div><strong>{fmt(e.calories)} <small>kcal</small></strong><button className="delete" onClick={()=>remove(e.id)} aria-label="Delete entry"><Trash2/></button></div>)}</section>}
